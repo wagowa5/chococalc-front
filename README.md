@@ -2,7 +2,9 @@
 [chococalc](https://github.com/wagowa5/chocoCalculator)のWeb版のフロント
 
 # 公開
-チョコットランドのサービス終了に伴い、2027年3月29日に公開を終了します。  
+チョコットランドのサービス終了に伴い、公開を終了しました。  
+現在は公開終了のお知らせページ（`site/index.html`）のみを配信しています。  
+Webアプリケーション本体のソースコードはGitの履歴に残っています。
 
 https://d3qw42y98ueoma.cloudfront.net/
 
