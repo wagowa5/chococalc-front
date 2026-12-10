@@ -6,7 +6,7 @@ on:
       - v*
 
 jobs:
-  build-and-deploy:
+  deploy:
     timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
@@ -14,47 +14,13 @@ jobs:
         # https://github.com/actions/checkout
         uses: actions/checkout@v4
 
-      - name: Setup Node
-        # https://github.com/actions/setup-node
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: .node-version
-
-      - name: Enable pinned Yarn
-        run: |
-          corepack enable
-          corepack prepare yarn@1.22.22 --activate
-
-      - name: Locate Yarn cache
-        id: yarn-cache
-        run: echo "dir=$(yarn cache dir)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache dependencies
-        uses: actions/cache@v4
-        with:
-          path: ${{ steps.yarn-cache.outputs.dir }}
-          key: ${{ runner.os }}-node24-yarn-${{ hashFiles('**/yarn.lock') }}
-
-      - name: Build
-        run: |
-          yarn install --frozen-lockfile
-          yarn typecheck
-          yarn test
-          yarn build
-        env:
-          REACT_APP_USER_POOL_ID: ${{ secrets.REACT_APP_USER_POOL_ID }}
-          REACT_APP_CLIENT_ID: ${{ secrets.REACT_APP_CLIENT_ID }}
-          REACT_APP_REGION: ${{ secrets.REACT_APP_REGION }}
-          REACT_APP_IDENTITY_POOL_ID: ${{ secrets.REACT_APP_IDENTITY_POOL_ID }}
-          REACT_APP_CHOCOCALC_API_ENDPOINT: ${{ secrets.REACT_APP_CHOCOCALC_API_ENDPOINT }}
-          REACT_APP_COGNITO_PASS: ${{ secrets.REACT_APP_COGNITO_PASS }}
-
       - name: Deploy to S3
         run: |
-          # sync --deleteでS3バケットの内容をビルド内容と完全一致させる
+          # サービス終了に伴い、公開終了のお知らせページ(site/)のみを配信する
+          # sync --deleteでS3バケットの内容をsite/と完全一致させ、旧アプリのファイルを削除する
           # metadataとcacheでエンドユーザーが常に最新のコンテンツを見れるようにする
           echo "deploy to s3"
-          aws s3 --region ap-northeast-1 sync ./build ${{ secrets.AWS_S3_BUCKET_NAME }} --delete --metadata-directive "REPLACE" --cache-control "max-age=0"
+          aws s3 --region ap-northeast-1 sync ./site ${{ secrets.AWS_S3_BUCKET_NAME }} --delete --metadata-directive "REPLACE" --cache-control "max-age=0"
           # CloudFrontのキャッシュ削除なしでも上手くいっているので一旦コメントアウト
           #echo "aws cloudfront create-invalidation"
           #aws cloudfront create-invalidation --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} --paths '/*'
